@@ -117,6 +117,7 @@
     display: flex;
     gap: 10px;
     justify-content: center;
+    align-items: center;
     flex-wrap: wrap;
     background: var(--card);
     border: 1px solid var(--border);
@@ -125,15 +126,49 @@
     box-shadow: 0 6px 20px -12px var(--paper-shadow);
   }
 
+  .list-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 6px 8px 6px 14px;
+  }
+  .list-switch label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .list-switch select {
+    font-family: 'Kanit', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+    background: transparent;
+    border: none;
+    padding: 7px 4px;
+    max-width: 220px;
+    cursor: pointer;
+  }
+  .list-switch select:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
   button {
     font-family: 'Kanit', sans-serif;
     font-size: 15px;
     font-weight: 600;
-    padding: 11px 22px;
+    padding: 11px 20px;
     border-radius: 10px;
     border: none;
     cursor: pointer;
     transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    white-space: nowrap;
   }
   button:hover { filter: brightness(1.06); }
   button:active { transform: translateY(1px); }
@@ -152,6 +187,19 @@
     color: var(--accent);
     border: 1.5px solid var(--accent);
   }
+  #addListBtn {
+    background: transparent;
+    color: var(--gold);
+    border: 1.5px solid var(--gold);
+  }
+  .iconBtn {
+    background: transparent;
+    border: 1.5px solid var(--border);
+    color: var(--ink-soft);
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  .iconBtn:hover { border-color: var(--gold); color: var(--gold); }
 
   .delRowBtn {
     background: transparent;
@@ -343,10 +391,17 @@
 <div class="shell">
   <div class="eyebrow">เครื่องมือทำป้ายราคาร้านข้าวสาร</div>
   <div class="toolbar">
+    <div class="list-switch">
+      <label for="listSelect">บริษัท</label>
+      <select id="listSelect"></select>
+    </div>
+    <button id="addListBtn" title="เพิ่มบริษัทใหม่">➕ เพิ่มบริษัท</button>
+    <button id="renameListBtn" class="iconBtn" title="เปลี่ยนชื่อบริษัทนี้">✏️ เปลี่ยนชื่อ</button>
+    <button id="deleteListBtn" class="iconBtn" title="ลบรายการของบริษัทนี้">🗑️ ลบ</button>
     <button id="printBtn">🖨️ พิมพ์ป้ายราคา</button>
     <button id="addRowBtn">＋ เพิ่มรายการ</button>
   </div>
-  <div class="hint"><b>แก้ไขได้ทันที</b> — คลิกที่ชื่อสินค้าหรือราคาด้านล่างเพื่อพิมพ์แก้ไข ระบบบันทึกให้อัตโนมัติในเบราว์เซอร์นี้</div>
+  <div class="hint"><b>แก้ไขได้ทันที</b> — คลิกที่ชื่อสินค้าหรือราคาด้านล่างเพื่อพิมพ์แก้ไข ระบบบันทึกให้อัตโนมัติในเบราว์เซอร์นี้ · แต่ละบริษัทมีราคาของตัวเองแยกกัน เลือกหรือเพิ่มบริษัทได้จากด้านบน</div>
 
   <div class="paper">
     <h1 contenteditable="true" id="pageTitle">🍚 ราคาข้าวสาร 🍚</h1>
@@ -371,12 +426,16 @@
 <div class="save-toast" id="saveToast">✓ บันทึกแล้ว</div>
 
 <script>
-  const STORAGE_KEY = 'ricePriceListData';
-  const TITLE_KEY = 'ricePriceListTitle';
-  const SUBHEAD_KEY = 'ricePriceListSubhead';
-  const HEADERS_KEY = 'ricePriceListHeaders';
+  const APP_KEY = 'ricePriceApp';
+  const OLD_ROWS_KEY = 'ricePriceListData';
+  const OLD_TITLE_KEY = 'ricePriceListTitle';
+  const OLD_SUBHEAD_KEY = 'ricePriceListSubhead';
+  const OLD_HEADERS_KEY = 'ricePriceListHeaders';
 
-  const defaultData = [
+  const defaultTitle = '🍚 ราคาข้าวสาร 🍚';
+  const defaultSubhead = 'ข้าวสารคุณภาพ คัดพิเศษ';
+  const defaultHeaders = ['รายการข้าวสาร', 'ราคา 5 กก.', 'ราคา 15 กก.'];
+  const defaultRows = [
     ['ข้าวหอมมะลิ (ถุงสีน้ำเงิน)', '195.-', '560.-'],
     ['ข้าวหอมมะลิสุรินทร์ (ไก่แจ้เขียว)', '210.-', '620.-'],
     ['ข้าวหอมมะลิสุรินทร์', '160.-', '460.-'],
@@ -388,6 +447,54 @@
     ['ข้าวขาว (ถุงสีเหลือง)', '95.-', '250.-'],
   ];
 
+  function makeId() {
+    return 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function migrateOldSingleList() {
+    const oldRowsRaw = localStorage.getItem(OLD_ROWS_KEY);
+    const oldTitle = localStorage.getItem(OLD_TITLE_KEY);
+    const oldSubhead = localStorage.getItem(OLD_SUBHEAD_KEY);
+    const oldHeadersRaw = localStorage.getItem(OLD_HEADERS_KEY);
+    return {
+      id: makeId(),
+      name: 'บริษัทที่ 1',
+      title: oldTitle || defaultTitle,
+      subhead: oldSubhead || defaultSubhead,
+      headers: oldHeadersRaw ? JSON.parse(oldHeadersRaw) : [...defaultHeaders],
+      rows: oldRowsRaw ? JSON.parse(oldRowsRaw) : defaultRows.map(r => [...r]),
+    };
+  }
+
+  function makeBlankList(name) {
+    return {
+      id: makeId(),
+      name,
+      title: defaultTitle,
+      subhead: defaultSubhead,
+      headers: [...defaultHeaders],
+      rows: defaultRows.map(r => [...r]),
+    };
+  }
+
+  function loadApp() {
+    const raw = localStorage.getItem(APP_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.lists) && parsed.lists.length) return parsed;
+      } catch (e) {}
+    }
+    const first = migrateOldSingleList();
+    return { activeId: first.id, lists: [first] };
+  }
+
+  let app = loadApp();
+
+  function getActiveList() {
+    return app.lists.find(l => l.id === app.activeId) || app.lists[0];
+  }
+
   const tbody = document.getElementById('priceTableBody');
   const titleEl = document.getElementById('pageTitle');
   const subheadEl = document.getElementById('pageSubhead');
@@ -397,6 +504,7 @@
     document.getElementById('headerPrice15'),
   ];
   const toastEl = document.getElementById('saveToast');
+  const listSelect = document.getElementById('listSelect');
 
   let toastTimer = null;
   function showSavedToast() {
@@ -413,37 +521,30 @@
     };
   }
 
-  function loadData() {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : defaultData;
+  function saveApp() {
+    localStorage.setItem(APP_KEY, JSON.stringify(app));
+    showSavedToast();
+  }
+  const saveAppDebounced = debounce(saveApp, 500);
+
+  function renderListSelect() {
+    listSelect.innerHTML = '';
+    app.lists.forEach(l => {
+      const opt = document.createElement('option');
+      opt.value = l.id;
+      opt.textContent = l.name;
+      if (l.id === app.activeId) opt.selected = true;
+      listSelect.appendChild(opt);
+    });
   }
 
-  function saveData() {
-    const rows = [...tbody.querySelectorAll('tr')].map(tr =>
+  function persistRows() {
+    getActiveList().rows = [...tbody.querySelectorAll('tr')].map(tr =>
       [...tr.querySelectorAll('[data-field]')].map(c => c.textContent.trim())
     );
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
-    showSavedToast();
+    saveApp();
   }
-  const saveDataDebounced = debounce(saveData, 500);
-
-  function saveTitle() {
-    localStorage.setItem(TITLE_KEY, titleEl.textContent.trim());
-    showSavedToast();
-  }
-  const saveTitleDebounced = debounce(saveTitle, 500);
-
-  function saveSubhead() {
-    localStorage.setItem(SUBHEAD_KEY, subheadEl.textContent.trim());
-    showSavedToast();
-  }
-  const saveSubheadDebounced = debounce(saveSubhead, 500);
-
-  function saveHeaders() {
-    localStorage.setItem(HEADERS_KEY, JSON.stringify(headerEls.map(h => h.textContent.trim())));
-    showSavedToast();
-  }
-  const saveHeadersDebounced = debounce(saveHeaders, 500);
+  const persistRowsDebounced = debounce(persistRows, 500);
 
   function makeRow([name, p5, p15]) {
     const tr = document.createElement('tr');
@@ -455,11 +556,11 @@
     `;
     tr.querySelector('.delRowBtn').addEventListener('click', () => {
       tr.remove();
-      saveData();
+      persistRows();
     });
     tr.querySelectorAll('[contenteditable="true"]').forEach(cell => {
-      cell.addEventListener('input', saveDataDebounced);
-      cell.addEventListener('blur', saveData);
+      cell.addEventListener('input', persistRowsDebounced);
+      cell.addEventListener('blur', persistRows);
       cell.addEventListener('keydown', e => {
         if (e.key === 'Enter') { e.preventDefault(); cell.blur(); }
       });
@@ -467,28 +568,40 @@
     return tr;
   }
 
-  function render() {
+  function renderActiveList() {
+    const list = getActiveList();
+    titleEl.textContent = list.title;
+    subheadEl.textContent = list.subhead;
+    headerEls.forEach((el, i) => { el.textContent = list.headers[i]; });
     tbody.innerHTML = '';
-    loadData().forEach(row => tbody.appendChild(makeRow(row)));
+    list.rows.forEach(row => tbody.appendChild(makeRow(row)));
   }
 
-  const savedTitle = localStorage.getItem(TITLE_KEY);
-  const savedSubhead = localStorage.getItem(SUBHEAD_KEY);
-  if (savedTitle) titleEl.textContent = savedTitle;
-  if (savedSubhead) subheadEl.textContent = savedSubhead;
-
-  const savedHeaders = JSON.parse(localStorage.getItem(HEADERS_KEY) || 'null');
-  if (savedHeaders) {
-    headerEls.forEach((el, i) => { if (savedHeaders[i]) el.textContent = savedHeaders[i]; });
+  function commitTitle() {
+    getActiveList().title = titleEl.textContent.trim();
+    saveApp();
   }
+  const commitTitleDebounced = debounce(commitTitle, 500);
 
-  titleEl.addEventListener('input', saveTitleDebounced);
-  titleEl.addEventListener('blur', saveTitle);
-  subheadEl.addEventListener('input', saveSubheadDebounced);
-  subheadEl.addEventListener('blur', saveSubhead);
+  function commitSubhead() {
+    getActiveList().subhead = subheadEl.textContent.trim();
+    saveApp();
+  }
+  const commitSubheadDebounced = debounce(commitSubhead, 500);
+
+  function commitHeaders() {
+    getActiveList().headers = headerEls.map(h => h.textContent.trim());
+    saveApp();
+  }
+  const commitHeadersDebounced = debounce(commitHeaders, 500);
+
+  titleEl.addEventListener('input', commitTitleDebounced);
+  titleEl.addEventListener('blur', commitTitle);
+  subheadEl.addEventListener('input', commitSubheadDebounced);
+  subheadEl.addEventListener('blur', commitSubhead);
   headerEls.forEach(el => {
-    el.addEventListener('input', saveHeadersDebounced);
-    el.addEventListener('blur', saveHeaders);
+    el.addEventListener('input', commitHeadersDebounced);
+    el.addEventListener('blur', commitHeaders);
   });
   [titleEl, subheadEl, ...headerEls].forEach(el => {
     el.addEventListener('keydown', e => {
@@ -496,16 +609,57 @@
     });
   });
 
+  listSelect.addEventListener('change', () => {
+    app.activeId = listSelect.value;
+    saveApp();
+    renderActiveList();
+  });
+
+  document.getElementById('addListBtn').addEventListener('click', () => {
+    const name = window.prompt('ชื่อบริษัท/ร้านค้าใหม่:', '');
+    if (!name || !name.trim()) return;
+    const list = makeBlankList(name.trim());
+    app.lists.push(list);
+    app.activeId = list.id;
+    saveApp();
+    renderListSelect();
+    renderActiveList();
+  });
+
+  document.getElementById('renameListBtn').addEventListener('click', () => {
+    const list = getActiveList();
+    const name = window.prompt('เปลี่ยนชื่อบริษัท/ร้านค้า:', list.name);
+    if (!name || !name.trim()) return;
+    list.name = name.trim();
+    saveApp();
+    renderListSelect();
+  });
+
+  document.getElementById('deleteListBtn').addEventListener('click', () => {
+    if (app.lists.length <= 1) {
+      window.alert('ต้องมีอย่างน้อย 1 บริษัทเสมอ ลบรายการสุดท้ายไม่ได้');
+      return;
+    }
+    const list = getActiveList();
+    if (!window.confirm(`ลบรายการราคาของ "${list.name}" ใช่หรือไม่? ข้อมูลจะหายถาวร`)) return;
+    app.lists = app.lists.filter(l => l.id !== list.id);
+    app.activeId = app.lists[0].id;
+    saveApp();
+    renderListSelect();
+    renderActiveList();
+  });
+
   document.getElementById('addRowBtn').addEventListener('click', () => {
     const tr = makeRow(['รายการใหม่', '0.-', '0.-']);
     tbody.appendChild(tr);
-    saveData();
+    persistRows();
     tr.querySelector('[data-field="name"]').focus();
   });
 
   document.getElementById('printBtn').addEventListener('click', () => window.print());
 
-  render();
+  renderListSelect();
+  renderActiveList();
 </script>
 
 </body>
