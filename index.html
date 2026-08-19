@@ -252,6 +252,15 @@
   [contenteditable="true"]:focus {
     box-shadow: 0 0 0 2px var(--gold);
     background: #fbf2da;
+    color: var(--paper-ink);
+  }
+  thead th[contenteditable="true"]:hover {
+    box-shadow: inset 0 -2px 0 0 var(--gold);
+  }
+  thead th[contenteditable="true"]:focus {
+    box-shadow: 0 0 0 2px var(--gold) inset;
+    background: rgba(253, 251, 243, 0.18);
+    color: #fdfbf3;
   }
 
   .footer-note {
@@ -310,9 +319,9 @@
     <table>
       <thead>
         <tr>
-          <th>รายการข้าวสาร</th>
-          <th>ราคา 5 กก.</th>
-          <th>ราคา 15 กก.</th>
+          <th contenteditable="true" id="headerName">รายการข้าวสาร</th>
+          <th contenteditable="true" id="headerPrice5">ราคา 5 กก.</th>
+          <th contenteditable="true" id="headerPrice15">ราคา 15 กก.</th>
           <th class="action-col"></th>
         </tr>
       </thead>
@@ -327,6 +336,7 @@
   const STORAGE_KEY = 'ricePriceListData';
   const TITLE_KEY = 'ricePriceListTitle';
   const SUBHEAD_KEY = 'ricePriceListSubhead';
+  const HEADERS_KEY = 'ricePriceListHeaders';
 
   const defaultData = [
     ['ข้าวหอมมะลิ (ถุงสีน้ำเงิน)', '195.-', '560.-'],
@@ -343,6 +353,11 @@
   const tbody = document.getElementById('priceTableBody');
   const titleEl = document.getElementById('pageTitle');
   const subheadEl = document.getElementById('pageSubhead');
+  const headerEls = [
+    document.getElementById('headerName'),
+    document.getElementById('headerPrice5'),
+    document.getElementById('headerPrice15'),
+  ];
 
   function loadData() {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -387,9 +402,19 @@
   if (savedTitle) titleEl.textContent = savedTitle;
   if (savedSubhead) subheadEl.textContent = savedSubhead;
 
+  const savedHeaders = JSON.parse(localStorage.getItem(HEADERS_KEY) || 'null');
+  if (savedHeaders) {
+    headerEls.forEach((el, i) => { if (savedHeaders[i]) el.textContent = savedHeaders[i]; });
+  }
+
   titleEl.addEventListener('blur', () => localStorage.setItem(TITLE_KEY, titleEl.textContent.trim()));
   subheadEl.addEventListener('blur', () => localStorage.setItem(SUBHEAD_KEY, subheadEl.textContent.trim()));
-  [titleEl, subheadEl].forEach(el => {
+  headerEls.forEach(el => {
+    el.addEventListener('blur', () => {
+      localStorage.setItem(HEADERS_KEY, JSON.stringify(headerEls.map(h => h.textContent.trim())));
+    });
+  });
+  [titleEl, subheadEl, ...headerEls].forEach(el => {
     el.addEventListener('keydown', e => {
       if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
     });
