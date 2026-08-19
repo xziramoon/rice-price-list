@@ -247,20 +247,34 @@
     cursor: text;
   }
   [contenteditable="true"]:hover {
-    box-shadow: inset 0 -2px 0 0 var(--gold);
+    background: rgba(176, 129, 42, 0.16) !important;
   }
   [contenteditable="true"]:focus {
     box-shadow: 0 0 0 2px var(--gold);
-    background: #fbf2da;
-    color: var(--paper-ink);
+    background: #fff6d6 !important;
+    color: #1c2b1a !important;
   }
-  thead th[contenteditable="true"]:hover {
-    box-shadow: inset 0 -2px 0 0 var(--gold);
-  }
-  thead th[contenteditable="true"]:focus {
-    box-shadow: 0 0 0 2px var(--gold) inset;
-    background: rgba(253, 251, 243, 0.18);
+
+  .save-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translate(-50%, 12px);
+    background: var(--accent-deep);
     color: #fdfbf3;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: 999px;
+    box-shadow: 0 8px 22px -8px rgba(0,0,0,0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 20;
+  }
+  .save-toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
   }
 
   .footer-note {
@@ -278,7 +292,7 @@
       display: block;
       min-height: 0;
     }
-    .toolbar, .eyebrow, .hint, .action-cell, .footer-note {
+    .toolbar, .eyebrow, .hint, .action-cell, .footer-note, .save-toast {
       display: none !important;
     }
     .shell { width: 100%; gap: 0; }
@@ -332,6 +346,8 @@
   </div>
 </div>
 
+<div class="save-toast" id="saveToast">✓ บันทึกแล้ว</div>
+
 <script>
   const STORAGE_KEY = 'ricePriceListData';
   const TITLE_KEY = 'ricePriceListTitle';
@@ -358,6 +374,22 @@
     document.getElementById('headerPrice5'),
     document.getElementById('headerPrice15'),
   ];
+  const toastEl = document.getElementById('saveToast');
+
+  let toastTimer = null;
+  function showSavedToast() {
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1400);
+  }
+
+  function debounce(fn, delay) {
+    let t = null;
+    return (...args) => {
+      clearTimeout(t);
+      t = setTimeout(() => fn(...args), delay);
+    };
+  }
 
   function loadData() {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -369,7 +401,27 @@
       [...tr.querySelectorAll('[data-field]')].map(c => c.textContent.trim())
     );
     localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+    showSavedToast();
   }
+  const saveDataDebounced = debounce(saveData, 500);
+
+  function saveTitle() {
+    localStorage.setItem(TITLE_KEY, titleEl.textContent.trim());
+    showSavedToast();
+  }
+  const saveTitleDebounced = debounce(saveTitle, 500);
+
+  function saveSubhead() {
+    localStorage.setItem(SUBHEAD_KEY, subheadEl.textContent.trim());
+    showSavedToast();
+  }
+  const saveSubheadDebounced = debounce(saveSubhead, 500);
+
+  function saveHeaders() {
+    localStorage.setItem(HEADERS_KEY, JSON.stringify(headerEls.map(h => h.textContent.trim())));
+    showSavedToast();
+  }
+  const saveHeadersDebounced = debounce(saveHeaders, 500);
 
   function makeRow([name, p5, p15]) {
     const tr = document.createElement('tr');
@@ -384,6 +436,7 @@
       saveData();
     });
     tr.querySelectorAll('[contenteditable="true"]').forEach(cell => {
+      cell.addEventListener('input', saveDataDebounced);
       cell.addEventListener('blur', saveData);
       cell.addEventListener('keydown', e => {
         if (e.key === 'Enter') { e.preventDefault(); cell.blur(); }
@@ -407,12 +460,13 @@
     headerEls.forEach((el, i) => { if (savedHeaders[i]) el.textContent = savedHeaders[i]; });
   }
 
-  titleEl.addEventListener('blur', () => localStorage.setItem(TITLE_KEY, titleEl.textContent.trim()));
-  subheadEl.addEventListener('blur', () => localStorage.setItem(SUBHEAD_KEY, subheadEl.textContent.trim()));
+  titleEl.addEventListener('input', saveTitleDebounced);
+  titleEl.addEventListener('blur', saveTitle);
+  subheadEl.addEventListener('input', saveSubheadDebounced);
+  subheadEl.addEventListener('blur', saveSubhead);
   headerEls.forEach(el => {
-    el.addEventListener('blur', () => {
-      localStorage.setItem(HEADERS_KEY, JSON.stringify(headerEls.map(h => h.textContent.trim())));
-    });
+    el.addEventListener('input', saveHeadersDebounced);
+    el.addEventListener('blur', saveHeaders);
   });
   [titleEl, subheadEl, ...headerEls].forEach(el => {
     el.addEventListener('keydown', e => {
