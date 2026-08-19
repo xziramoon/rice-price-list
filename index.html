@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ป้ายราคาข้าวสาร</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Kanit:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef1e4;
+    --bg-grad-a: #e3ead8;
+    --bg-grad-b: #dbe6d2;
+    --card: #ffffff;
+    --ink: #1c2b1a;
+    --ink-soft: #55624f;
+    --ink-faint: #8b9682;
+    --accent: #1f6b3a;
+    --accent-deep: #164e2a;
+    --accent-contrast: #ffffff;
+    --gold: #b0812a;
+    --price: #7a2618;
+    --row-alt: #f4f1e2;
+    --border: #d9d2bb;
+    --paper: #fdfbf3;
+    --paper-ink: #1c2b1a;
+    --paper-shadow: rgba(20, 32, 18, 0.22);
+    --danger: #a23a2f;
+    --danger-contrast: #ffffff;
+    --focus-ring: #b0812a;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11170f;
+      --bg-grad-a: #141b12;
+      --bg-grad-b: #0e1310;
+      --card: #1b2418;
+      --ink: #edf1e6;
+      --ink-soft: #aab39d;
+      --ink-faint: #6f7a67;
+      --accent: #4fa16f;
+      --accent-deep: #3a7d54;
+      --accent-contrast: #0b130a;
+      --gold: #d9ab55;
+      --price: #7a2618;
+      --row-alt: #212b1e;
+      --border: #303c2b;
+      --paper: #fdfbf3;
+      --paper-ink: #1c2b1a;
+      --paper-shadow: rgba(0, 0, 0, 0.55);
+      --danger: #c65a4c;
+      --danger-contrast: #180a08;
+      --focus-ring: #d9ab55;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #11170f;
+    --bg-grad-a: #141b12;
+    --bg-grad-b: #0e1310;
+    --card: #1b2418;
+    --ink: #edf1e6;
+    --ink-soft: #aab39d;
+    --ink-faint: #6f7a67;
+    --accent: #4fa16f;
+    --accent-deep: #3a7d54;
+    --accent-contrast: #0b130a;
+    --gold: #d9ab55;
+    --price: #7a2618;
+    --row-alt: #212b1e;
+    --border: #303c2b;
+    --paper: #fdfbf3;
+    --paper-ink: #1c2b1a;
+    --paper-shadow: rgba(0, 0, 0, 0.55);
+    --danger: #c65a4c;
+    --danger-contrast: #180a08;
+    --focus-ring: #d9ab55;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 40px 20px 64px;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse at top, var(--bg-grad-a), transparent 60%),
+      radial-gradient(ellipse at bottom, var(--bg-grad-b), transparent 60%);
+    font-family: 'Kanit', sans-serif;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .shell {
+    width: 210mm;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .eyebrow {
+    text-align: center;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 600;
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 6px 20px -12px var(--paper-shadow);
+  }
+
+  button {
+    font-family: 'Kanit', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 11px 22px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+  }
+  button:hover { filter: brightness(1.06); }
+  button:active { transform: translateY(1px); }
+  button:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  #printBtn {
+    background: var(--accent);
+    color: var(--accent-contrast);
+    box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+  #addRowBtn {
+    background: transparent;
+    color: var(--accent);
+    border: 1.5px solid var(--accent);
+  }
+
+  .delRowBtn {
+    background: transparent;
+    color: var(--danger);
+    border: 1.5px solid var(--danger);
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 7px;
+  }
+  .delRowBtn:hover { background: var(--danger); color: var(--danger-contrast); }
+
+  .hint {
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .hint b { color: var(--ink); }
+
+  /* the printed sheet itself always renders as physical paper, independent of app theme */
+  .paper {
+    width: 210mm;
+    min-height: 297mm;
+    background: var(--paper);
+    color: var(--paper-ink);
+    box-shadow: 0 18px 50px -16px var(--paper-shadow);
+    border-radius: 3px;
+    padding: 16mm 14mm 14mm;
+    position: relative;
+  }
+
+  h1 {
+    text-align: center;
+    font-family: 'Chonburi', 'Kanit', sans-serif;
+    font-weight: 400;
+    font-size: 40px;
+    color: var(--accent-deep);
+    margin: 0 0 6px 0;
+    text-wrap: balance;
+  }
+
+  .subhead {
+    text-align: center;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    color: #8b7a4a;
+    text-transform: uppercase;
+    margin: 0 0 22px 0;
+    font-weight: 600;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    border: 1px solid var(--accent-deep);
+  }
+
+  thead th {
+    background: var(--accent-deep);
+    color: #fdfbf3;
+    font-size: 18px;
+    font-weight: 600;
+    padding: 13px 10px;
+    text-align: center;
+  }
+  thead th:first-child { text-align: left; padding-left: 20px; width: 46%; }
+  thead th.action-col { width: 44px; }
+
+  tbody td {
+    border-bottom: 1px solid #e4dfc9;
+    padding: 13px 12px;
+    font-size: 19px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  tbody tr:nth-child(even) { background: #f4f1e2; }
+
+  td.name-cell { text-align: left; font-weight: 600; }
+  td.price-cell {
+    text-align: center;
+    color: var(--price);
+    font-weight: 700;
+    font-size: 23px;
+  }
+  td.action-cell { text-align: center; width: 44px; }
+
+  [contenteditable="true"] {
+    outline: none;
+    border-radius: 5px;
+    padding: 3px 6px;
+    position: relative;
+    cursor: text;
+  }
+  [contenteditable="true"]:hover {
+    box-shadow: inset 0 -2px 0 0 var(--gold);
+  }
+  [contenteditable="true"]:focus {
+    box-shadow: 0 0 0 2px var(--gold);
+    background: #fbf2da;
+  }
+
+  .footer-note {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 12.5px;
+    color: #8b9682;
+    letter-spacing: 0.04em;
+  }
+
+  @media print {
+    body {
+      padding: 0;
+      background: #fff;
+      display: block;
+      min-height: 0;
+    }
+    .toolbar, .eyebrow, .hint, .action-cell, .footer-note {
+      display: none !important;
+    }
+    .shell { width: 100%; gap: 0; }
+    .paper {
+      width: 100%;
+      min-height: 0;
+      box-shadow: none;
+      border-radius: 0;
+      padding: 10mm 12mm;
+    }
+    [contenteditable="true"]:hover,
+    [contenteditable="true"]:focus {
+      box-shadow: none;
+      background: transparent;
+    }
+  }
+
+  @page {
+    size: A4;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <div class="eyebrow">เครื่องมือทำป้ายราคาร้านข้าวสาร</div>
+  <div class="toolbar">
+    <button id="printBtn">🖨️ พิมพ์ป้ายราคา</button>
+    <button id="addRowBtn">＋ เพิ่มรายการ</button>
+  </div>
+  <div class="hint"><b>แก้ไขได้ทันที</b> — คลิกที่ชื่อสินค้าหรือราคาด้านล่างเพื่อพิมพ์แก้ไข ระบบบันทึกให้อัตโนมัติในเบราว์เซอร์นี้</div>
+
+  <div class="paper">
+    <h1 contenteditable="true" id="pageTitle">🍚 ราคาข้าวสาร 🍚</h1>
+    <p class="subhead" contenteditable="true" id="pageSubhead">ข้าวสารคุณภาพ คัดพิเศษ</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>รายการข้าวสาร</th>
+          <th>ราคา 5 กก.</th>
+          <th>ราคา 15 กก.</th>
+          <th class="action-col"></th>
+        </tr>
+      </thead>
+      <tbody id="priceTableBody"></tbody>
+    </table>
+
+    <div class="footer-note">ราคาอาจเปลี่ยนแปลงโดยไม่แจ้งล่วงหน้า</div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'ricePriceListData';
+  const TITLE_KEY = 'ricePriceListTitle';
+  const SUBHEAD_KEY = 'ricePriceListSubhead';
+
+  const defaultData = [
+    ['ข้าวหอมมะลิ (ถุงสีน้ำเงิน)', '195.-', '560.-'],
+    ['ข้าวหอมมะลิสุรินทร์ (ไก่แจ้เขียว)', '210.-', '620.-'],
+    ['ข้าวหอมมะลิสุรินทร์', '160.-', '460.-'],
+    ['ข้าวหอมปทุมธานี', '135.-', '395.-'],
+    ['ข้าวหอมสุรินทร์', '110.-', '320.-'],
+    ['ข้าวเหนียว เขี้ยวงู', '160.-', '460.-'],
+    ['ข้าวเหนียว กข.6', '155.-', '450.-'],
+    ['ข้าวเสาไห้ (ถุงสีส้ม)', '100.-', '290.-'],
+    ['ข้าวขาว (ถุงสีเหลือง)', '95.-', '250.-'],
+  ];
+
+  const tbody = document.getElementById('priceTableBody');
+  const titleEl = document.getElementById('pageTitle');
+  const subheadEl = document.getElementById('pageSubhead');
+
+  function loadData() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : defaultData;
+  }
+
+  function saveData() {
+    const rows = [...tbody.querySelectorAll('tr')].map(tr =>
+      [...tr.querySelectorAll('[data-field]')].map(c => c.textContent.trim())
+    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+  }
+
+  function makeRow([name, p5, p15]) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="name-cell" contenteditable="true" data-field="name">${name}</td>
+      <td class="price-cell" contenteditable="true" data-field="price5">${p5}</td>
+      <td class="price-cell" contenteditable="true" data-field="price15">${p15}</td>
+      <td class="action-cell"><button class="delRowBtn">ลบ</button></td>
+    `;
+    tr.querySelector('.delRowBtn').addEventListener('click', () => {
+      tr.remove();
+      saveData();
+    });
+    tr.querySelectorAll('[contenteditable="true"]').forEach(cell => {
+      cell.addEventListener('blur', saveData);
+      cell.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); cell.blur(); }
+      });
+    });
+    return tr;
+  }
+
+  function render() {
+    tbody.innerHTML = '';
+    loadData().forEach(row => tbody.appendChild(makeRow(row)));
+  }
+
+  const savedTitle = localStorage.getItem(TITLE_KEY);
+  const savedSubhead = localStorage.getItem(SUBHEAD_KEY);
+  if (savedTitle) titleEl.textContent = savedTitle;
+  if (savedSubhead) subheadEl.textContent = savedSubhead;
+
+  titleEl.addEventListener('blur', () => localStorage.setItem(TITLE_KEY, titleEl.textContent.trim()));
+  subheadEl.addEventListener('blur', () => localStorage.setItem(SUBHEAD_KEY, subheadEl.textContent.trim()));
+  [titleEl, subheadEl].forEach(el => {
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+    });
+  });
+
+  document.getElementById('addRowBtn').addEventListener('click', () => {
+    const tr = makeRow(['รายการใหม่', '0.-', '0.-']);
+    tbody.appendChild(tr);
+    saveData();
+    tr.querySelector('[data-field="name"]').focus();
+  });
+
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+  render();
+</script>
+
+</body>
+</html>
