@@ -286,6 +286,11 @@
   }
 
   @media print {
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
     body {
       padding: 0;
       background: #fff;
@@ -307,6 +312,23 @@
     [contenteditable="true"]:focus {
       box-shadow: none;
       background: transparent;
+    }
+
+    /* Tuned for black & white printers: swap tinted accents for solid
+       black/white/gray so headers and prices stay legible without color. */
+    h1 { color: #000; }
+    .subhead { color: #000; }
+    table { border-color: #000; }
+    thead th {
+      background: #000 !important;
+      color: #fff !important;
+    }
+    tbody tr:nth-child(even) { background: #eaeaea !important; }
+    tbody td { border-bottom-color: #999; }
+    td.name-cell { color: #000; }
+    td.price-cell {
+      color: #000 !important;
+      font-weight: 800;
     }
   }
 
