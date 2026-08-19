@@ -29,6 +29,7 @@
     --danger: #a23a2f;
     --danger-contrast: #ffffff;
     --focus-ring: #b0812a;
+    --scale: 1;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -235,7 +236,7 @@
     text-align: center;
     font-family: 'Chonburi', 'Kanit', sans-serif;
     font-weight: 400;
-    font-size: 40px;
+    font-size: calc(40px * var(--scale));
     color: var(--accent-deep);
     margin: 0 0 6px 0;
     text-wrap: balance;
@@ -243,7 +244,7 @@
 
   .subhead {
     text-align: center;
-    font-size: 14px;
+    font-size: calc(14px * var(--scale));
     letter-spacing: 0.08em;
     color: #8b7a4a;
     text-transform: uppercase;
@@ -261,18 +262,18 @@
   thead th {
     background: var(--accent-deep);
     color: #fdfbf3;
-    font-size: 18px;
+    font-size: calc(18px * var(--scale));
     font-weight: 600;
-    padding: 13px 10px;
+    padding: calc(13px * var(--scale)) calc(10px * var(--scale));
     text-align: center;
   }
-  thead th:first-child { text-align: left; padding-left: 20px; width: 46%; }
+  thead th:first-child { text-align: left; padding-left: calc(20px * var(--scale)); width: 46%; }
   thead th.action-col { width: 44px; }
 
   tbody td {
     border-bottom: 1px solid #e4dfc9;
-    padding: 13px 12px;
-    font-size: 19px;
+    padding: calc(13px * var(--scale)) calc(12px * var(--scale));
+    font-size: calc(19px * var(--scale));
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
@@ -283,7 +284,7 @@
     text-align: center;
     color: var(--price);
     font-weight: 700;
-    font-size: 23px;
+    font-size: calc(23px * var(--scale));
   }
   td.action-cell { text-align: center; width: 44px; }
 
@@ -398,12 +399,22 @@
     <button id="addListBtn" title="เพิ่มบริษัทใหม่">➕ เพิ่มบริษัท</button>
     <button id="renameListBtn" class="iconBtn" title="เปลี่ยนชื่อบริษัทนี้">✏️ เปลี่ยนชื่อ</button>
     <button id="deleteListBtn" class="iconBtn" title="ลบรายการของบริษัทนี้">🗑️ ลบ</button>
+    <div class="list-switch">
+      <label for="scaleSelect">ขนาดตัวอักษร</label>
+      <select id="scaleSelect">
+        <option value="0.8">เล็ก</option>
+        <option value="1">ปกติ</option>
+        <option value="1.15">ใหญ่</option>
+        <option value="1.3">ใหญ่มาก</option>
+        <option value="1.5">ใหญ่พิเศษ</option>
+      </select>
+    </div>
     <button id="printBtn">🖨️ พิมพ์ป้ายราคา</button>
     <button id="addRowBtn">＋ เพิ่มรายการ</button>
   </div>
-  <div class="hint"><b>แก้ไขได้ทันที</b> — คลิกที่ชื่อสินค้าหรือราคาด้านล่างเพื่อพิมพ์แก้ไข ระบบบันทึกให้อัตโนมัติในเบราว์เซอร์นี้ · แต่ละบริษัทมีราคาของตัวเองแยกกัน เลือกหรือเพิ่มบริษัทได้จากด้านบน</div>
+  <div class="hint"><b>แก้ไขได้ทันที</b> — คลิกที่ชื่อสินค้าหรือราคาด้านล่างเพื่อพิมพ์แก้ไข ระบบบันทึกให้อัตโนมัติในเบราว์เซอร์นี้ · แต่ละบริษัทมีราคาและขนาดตัวอักษรของตัวเองแยกกัน เลือกหรือเพิ่มบริษัทได้จากด้านบน</div>
 
-  <div class="paper">
+  <div class="paper" id="paper">
     <h1 contenteditable="true" id="pageTitle">🍚 ราคาข้าวสาร 🍚</h1>
     <p class="subhead" contenteditable="true" id="pageSubhead">ข้าวสารคุณภาพ คัดพิเศษ</p>
 
@@ -463,6 +474,7 @@
       subhead: oldSubhead || defaultSubhead,
       headers: oldHeadersRaw ? JSON.parse(oldHeadersRaw) : [...defaultHeaders],
       rows: oldRowsRaw ? JSON.parse(oldRowsRaw) : defaultRows.map(r => [...r]),
+      scale: 1,
     };
   }
 
@@ -474,6 +486,7 @@
       subhead: defaultSubhead,
       headers: [...defaultHeaders],
       rows: defaultRows.map(r => [...r]),
+      scale: 1,
     };
   }
 
@@ -505,6 +518,8 @@
   ];
   const toastEl = document.getElementById('saveToast');
   const listSelect = document.getElementById('listSelect');
+  const scaleSelect = document.getElementById('scaleSelect');
+  const paperEl = document.getElementById('paper');
 
   let toastTimer = null;
   function showSavedToast() {
@@ -575,6 +590,13 @@
     headerEls.forEach((el, i) => { el.textContent = list.headers[i]; });
     tbody.innerHTML = '';
     list.rows.forEach(row => tbody.appendChild(makeRow(row)));
+    applyScale();
+  }
+
+  function applyScale() {
+    const scale = getActiveList().scale || 1;
+    paperEl.style.setProperty('--scale', scale);
+    scaleSelect.value = String(scale);
   }
 
   function commitTitle() {
@@ -613,6 +635,12 @@
     app.activeId = listSelect.value;
     saveApp();
     renderActiveList();
+  });
+
+  scaleSelect.addEventListener('change', () => {
+    getActiveList().scale = parseFloat(scaleSelect.value);
+    saveApp();
+    applyScale();
   });
 
   document.getElementById('addListBtn').addEventListener('click', () => {
